@@ -9,15 +9,15 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Vector Multiplayer")]
-[assembly: AssemblyProduct("Vector Multiplayer")]
+[assembly: AssemblyTitle("Vector Mod")]
+[assembly: AssemblyProduct("Vector Mod")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 blackfigure0")]
 
 internal static partial class Launcher
 {
     private static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
     private const string Profile = " --profile multiplayer";
-    private const string Repair = "Run Vector Multiplayer Setup again to repair this installation.";
+    private const string Repair = "Run Vector Mod Setup again to repair this installation.";
     private const string Unsupported = "Select the original Steam Vector.exe. Verify the game files in Steam if this build is unsupported.";
 
     [STAThread]
@@ -102,7 +102,7 @@ internal static partial class Launcher
             if (interactive)
             {
                 string message = error.Message == Repair ? Repair : error.Message + "\n\n" + Repair;
-                MessageBox.Show(message, "Vector Multiplayer", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(message, "Vector Mod", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             else Console.Error.WriteLine(error.Message);
             return 1;
@@ -174,7 +174,7 @@ internal static partial class Launcher
             if (!entries.MoveNext()) return;
         string owner = Path.Combine(path, @"data\owner.txt");
         if (!File.Exists(owner) || File.ReadAllText(owner) != "Vector Multiplayer 1")
-            throw new IOException("Choose an empty folder or an existing Vector Multiplayer installation.");
+            throw new IOException("Choose an empty folder or an existing Vector Mod installation.");
     }
 
     private static FileStream Lock(string data)
@@ -185,7 +185,7 @@ internal static partial class Launcher
         }
         catch (IOException error)
         {
-            throw new IOException("Close Vector Multiplayer and Setup, then try again.", error);
+            throw new IOException("Close Vector Mod and Setup, then try again.", error);
         }
     }
 
@@ -215,7 +215,7 @@ internal static partial class Launcher
             {
                 string game = GameFolder.Resolve(dialog.FileName);
                 if (Supported(release, game)) return game;
-                MessageBox.Show(Unsupported, "Vector Multiplayer", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(Unsupported, "Vector Mod", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             return null;
         }

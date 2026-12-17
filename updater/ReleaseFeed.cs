@@ -85,7 +85,7 @@ internal sealed class ReleaseFeed
                  uri.Host != "objects.githubusercontent.com"))
                 throw new InvalidDataException("Untrusted update redirect.");
             var request = (HttpWebRequest)WebRequest.Create(uri);
-            request.UserAgent = "VectorMultiplayer/1";
+            request.UserAgent = "VectorMod/1";
             request.AllowAutoRedirect = false;
             request.Timeout = request.ReadWriteTimeout = 10000;
             using (token.Register(request.Abort))

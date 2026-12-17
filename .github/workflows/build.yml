@@ -1,0 +1,91 @@
+name: Build Vector Mod
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Product version (major.minor.patch)
+        type: string
+        required: true
+        default: '1.0.0'
+      signed:
+        description: Build a release candidate with signed updates and the configured master
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      PRODUCT_VERSION: ${{ inputs.version || '0.0.1' }}
+      SIGNED_BUILD: ${{ inputs.signed && 'true' || 'false' }}
+      BUILD_DIR: ${{ github.workspace }}\build
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: vector-mod-distribution
+          persist-credentials: false
+
+      - name: Select master and check out component sources
+        shell: pwsh
+        env:
+          PUBLIC_MASTER: ${{ vars.VECTOR_MASTER_URL }}
+        run: |
+          if ($env:PRODUCT_VERSION -cnotmatch '^(0|[1-9][0-9]{0,4})(\.(0|[1-9][0-9]{0,4})){2}$' -or
+              [version]$env:PRODUCT_VERSION -eq [version]'0.0.0' -or
+              ($env:PRODUCT_VERSION.Split('.') | Where-Object { [int]$_ -gt 65535 })) { throw 'Invalid version' }
+          $origin = 'https://127.0.0.1:46497'
+          if ($env:SIGNED_BUILD -eq 'true') {
+            $origin = $env:PUBLIC_MASTER
+            if ($origin -cnotmatch '^https://[a-zA-Z0-9.-]+(:[0-9]+)?$' -or ([uri]$origin).IsLoopback) {
+              throw 'Configure VECTOR_MASTER_URL with the public HTTPS master origin'
+            }
+          }
+          "MASTER_URL=$origin" >> $env:GITHUB_ENV
+          foreach ($part in 'platform','appearance','controls','tweaks','multiplayer') {
+            git clone --depth 1 --single-branch --branch main --no-tags "https://github.com/blackfigure0/vector-mod-$part.git"
+            if ($LASTEXITCODE) { throw "Cannot fetch $part" }
+          }
+
+      - name: Verify NSIS and test the updater
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path $env:BUILD_DIR | Out-Null
+          $zip = "$env:BUILD_DIR\nsis.zip"
+          curl.exe --retry 3 -fLsS 'https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip' -o $zip
+          if ($LASTEXITCODE -or (Get-FileHash $zip).Hash -ne 'BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8') {
+            throw 'Cannot verify NSIS 3.13'
+          }
+          Expand-Archive $zip $env:BUILD_DIR
+          $tests = "$env:BUILD_DIR\UpdateTests.exe"
+          & "$env:SystemRoot\Microsoft.NET\Framework\v4.0.30319\csc.exe" /nologo /warnaserror+ /reference:System.IO.Compression.dll "/out:$tests" vector-mod-distribution\updater\UpdateTests.cs vector-mod-distribution\updater\ReleaseFeed.cs
+          if ($LASTEXITCODE) { throw 'Cannot compile updater tests' }
+          & $tests
+
+      - name: Build and test Platform, Appearance, Controls and Tweaks
+        run: python -B vector-mod-distribution/release/native.py --workspace . --native "$env:BUILD_DIR\native"
+
+      - name: Build and test Multiplayer
+        shell: powershell
+        run: |
+          & .\vector-mod-multiplayer\tools\Build-Online.ps1 -Sdk "$env:BUILD_DIR\native\sdk" -UseClientInventory -ProductVersion $env:PRODUCT_VERSION -MasterUrl $env:MASTER_URL -WorkDirectory "$env:BUILD_DIR\package"
+
+      - name: Assemble installer, matching sources and checksums
+        env:
+          VECTOR_UPDATE_KEY: ${{ inputs.signed && secrets.VECTOR_UPDATE_KEY || '' }}
+        run: python -B vector-mod-distribution/release/ci.py
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Vector-Mod-${{ inputs.signed && 'candidate' || 'preview' }}-${{ env.PRODUCT_VERSION }}
+          path: build/artifacts/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

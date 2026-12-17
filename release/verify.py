@@ -80,7 +80,9 @@ def check_installation(root, output, game, name, version):
     for extra in ("release.json", "payload.sha256", "mods/vector.appearance/resources/preview.bin"):
         del actual[extra]
     require(actual == {**record["sha256"], **build.generated_files(release / "mods/vector.multiplayer")}, "Unexpected installed payload")
-    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + name) as key:
+    identity = name.replace("Vector Mod ", "Vector Multiplayer ", 1)
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + identity) as key:
+        require(winreg.QueryValueEx(key, "DisplayName")[0] == name, "Incorrect product name")
         require(winreg.QueryValueEx(key, "DisplayVersion")[0] == version, "Incorrect uninstall registration")
         require(Path(winreg.QueryValueEx(key, "InstallLocation")[0]) == root, "Incorrect installation path")
     execute([root / build.PRODUCT, "--verify"], game)
@@ -110,7 +112,7 @@ def check_slot_reuse(launcher, release, game):
 
 def lifecycle(args, game, work):
     args.test_id = "test-" + uuid.uuid4().hex[:12]
-    name = "Vector Multiplayer " + args.test_id
+    name = "Vector Mod " + args.test_id
     root = Path(os.environ["LOCALAPPDATA"]) / "Programs" / name
     shortcut = shell_folder(2) / (name + ".lnk")
     desktop = shell_folder(16) / (name + ".lnk")
@@ -200,9 +202,9 @@ def lifecycle(args, game, work):
 
 
 def custom_lifecycle(args, game, work):
-    name = "Vector Multiplayer " + args.test_id
+    name = "Vector Mod " + args.test_id
     setup = args.output / build.SETUP
-    root = work / "Custom folder \u0418\u0433\u0440\u044b" / "Vector Multiplayer"
+    root = work / "Custom folder \u0418\u0433\u0440\u044b" / "Vector Mod"
     shortcuts = [shell_folder(16) / (name + ".lnk"), shell_folder(2) / (name + ".lnk")]
     before = build.inventory(game)
     execute([args.output / build.PRODUCT, "--destination", game.anchor, str(game)], game, False)

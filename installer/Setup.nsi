@@ -9,17 +9,20 @@ ManifestDPIAware true
 !include nsDialogs.nsh
 !include FileFunc.nsh
 
-!define PRODUCT "Vector Multiplayer"
+!define PRODUCT "Vector Mod"
+!define LEGACY "Vector Multiplayer"
 !ifdef TEST_ID
     !define NAME "${PRODUCT} ${TEST_ID}"
+    !define ID "${LEGACY} ${TEST_ID}"
 !else
     !define NAME "${PRODUCT}"
+    !define ID "${LEGACY}"
 !endif
 !define TARGET "$LOCALAPPDATA\Programs\${NAME}"
-!define ARP "Software\Microsoft\Windows\CurrentVersion\Uninstall\${NAME}"
+!define ARP "Software\Microsoft\Windows\CurrentVersion\Uninstall\${ID}"
 !define EXE "${PRODUCT}.exe"
 Name "${NAME}"
-OutFile "${OUTPUT}\VectorMultiplayerSetup.exe"
+OutFile "${OUTPUT}\VectorModSetup.exe"
 InstallDir "${TARGET}"
 InstallDirRegKey HKCU "${ARP}" "InstallLocation"
 BrandingText "${PRODUCT} ${VERSION}"
@@ -31,6 +34,8 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "Copyright (c) 2026 blackfigure0"
 ShowInstDetails show
 ShowUninstDetails show
+Var launcher
+Var shortcutName
 Var game
 Var field
 Var slot
@@ -42,20 +47,20 @@ Var desktopField
 Var startField
 
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TITLE "Welcome to Vector Multiplayer Setup"
-!define MUI_WELCOMEPAGE_TEXT "Setup will guide you through installing Vector Multiplayer.$\r$\n$\r$\nYou will choose your original Vector game, a separate folder for the mod, and the shortcuts you want to create.$\r$\n$\r$\nClose Vector Multiplayer before continuing. Your game files, saves and mod settings will be kept.$\r$\n$\r$\nClick Next to continue."
+!define MUI_WELCOMEPAGE_TITLE "Welcome to Vector Mod Setup"
+!define MUI_WELCOMEPAGE_TEXT "Setup will guide you through installing Vector Mod.$\r$\n$\r$\nYou will choose your original Vector game, a separate folder for the mod, and the shortcuts you want to create.$\r$\n$\r$\nClose Vector Mod before continuing. Your game files, saves and mod settings will be kept.$\r$\n$\r$\nClick Next to continue."
 !insertmacro MUI_PAGE_WELCOME
 Page custom GamePage ReadGame
-!define MUI_DIRECTORYPAGE_TEXT_TOP "Choose where to install Vector Multiplayer. This folder contains the mod, its settings and logs. Your original Steam game stays in its own folder."
+!define MUI_DIRECTORYPAGE_TEXT_TOP "Choose where to install Vector Mod. This folder contains the mod, its settings and logs. Your original Steam game stays in its own folder."
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE ReadDestination
 !insertmacro MUI_PAGE_DIRECTORY
 Page custom ShortcutPage ReadShortcuts
 Page custom ReviewPage
 !insertmacro MUI_PAGE_INSTFILES
-!define MUI_FINISHPAGE_RUN "$INSTDIR\${EXE}"
-!define MUI_FINISHPAGE_RUN_TEXT "Launch Vector Multiplayer"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\$launcher"
+!define MUI_FINISHPAGE_RUN_TEXT "Launch Vector Mod"
 !insertmacro MUI_PAGE_FINISH
-!define MUI_UNCONFIRMPAGE_TEXT_TOP "Remove Vector Multiplayer and its selected shortcuts? Your game, saves, mod settings and logs will be kept."
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "Remove Vector Mod and its selected shortcuts? Your game, saves, mod settings and logs will be kept."
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
@@ -74,9 +79,18 @@ Page custom ReviewPage
 
 !macro Prerequisites
     SetShellVarContext current
+    StrCpy $launcher "${EXE}"
+    StrCpy $shortcutName "${NAME}"
+    ReadRegStr $0 HKCU "${ARP}" "InstallLocation"
+    ReadRegStr $1 HKCU "${ARP}" "DisplayIcon"
+    ${If} $0 != ""
+    ${AndIf} $1 == "$0\${LEGACY}.exe"
+        StrCpy $launcher "${LEGACY}.exe"
+        StrCpy $shortcutName "${ID}"
+    ${EndIf}
     ${IfNot} ${RunningX64}
     ${OrIfNot} ${AtLeastWin10}
-        !insertmacro Fail "Vector Multiplayer requires 64-bit Windows 10 or later."
+        !insertmacro Fail "Vector Mod requires 64-bit Windows 10 or later."
     ${EndIf}
     ReadRegDWORD $0 HKLM "SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full" "Release"
     ${If} $0 < 528040
@@ -155,7 +169,7 @@ Function GamePage
     Pop $0
     ${NSD_CreateLabel} 0 78u 100% 32u "This is your original game folder. Setup reads it to verify Vector and prepare the mod."
     Pop $0
-    ${NSD_CreateLabel} 0 119u 100% 22u "On the next page, choose where to install Vector Multiplayer separately."
+    ${NSD_CreateLabel} 0 119u 100% 22u "On the next page, choose where to install Vector Mod separately."
     Pop $0
     nsDialogs::Show
 FunctionEnd
@@ -192,18 +206,18 @@ Function ReadDestination
     ReadRegStr $0 HKCU "${ARP}" "InstallLocation"
     ${If} $0 != ""
     ${AndIf} $0 != "$INSTDIR"
-        !insertmacro Fail "Vector Multiplayer is already installed in $0.$\r$\n$\r$\nUse that folder to repair or upgrade. To move it, back up its data folder and uninstall it first."
+        !insertmacro Fail "Vector Mod is already installed in $0.$\r$\n$\r$\nUse that folder to repair or upgrade. To move it, back up its data folder and uninstall it first."
     ${EndIf}
     ClearErrors
     ExecWait '"$PLUGINSDIR\${EXE}" --destination "$INSTDIR" "$game"' $0
     ${If} ${Errors}
     ${OrIf} $0 != 0
-        !insertmacro Fail "Choose an empty local folder outside your Vector game folder, or an existing Vector Multiplayer installation. Avoid drive roots and directory links."
+        !insertmacro Fail "Choose an empty local folder outside your Vector game folder, or an existing Vector Mod installation. Avoid drive roots and directory links."
     ${EndIf}
 FunctionEnd
 
 Function ShortcutPage
-    !insertmacro MUI_HEADER_TEXT "Choose shortcuts" "Choose how you want to open Vector Multiplayer."
+    !insertmacro MUI_HEADER_TEXT "Choose shortcuts" "Choose how you want to open Vector Mod."
     nsDialogs::Create 1018
     Pop $0
     ${If} $0 == error
@@ -219,7 +233,7 @@ Function ShortcutPage
     Pop $startField
     ${NSD_SetState} $startField $startShortcut
     ${NSD_OnClick} $startField ShortcutChanged
-    ${NSD_CreateLabel} 0 105u 100% 36u "You can also open Vector Multiplayer.exe directly from the installation folder."
+    ${NSD_CreateLabel} 0 105u 100% 36u "You can also open $launcher directly from the installation folder."
     Pop $0
     nsDialogs::Show
 FunctionEnd
@@ -246,7 +260,7 @@ Function ReviewPage
     ${NSD_CreateText} 0 14u 100% 14u "$game"
     Pop $0
     SendMessage $0 ${EM_SETREADONLY} 1 0
-    ${NSD_CreateLabel} 0 39u 100% 12u "Vector Multiplayer destination:"
+    ${NSD_CreateLabel} 0 39u 100% 12u "Vector Mod destination:"
     Pop $0
     ${NSD_CreateText} 0 53u 100% 14u "$INSTDIR"
     Pop $0
@@ -283,7 +297,7 @@ FunctionEnd
     System::Call 'kernel32::CreateFileW(w "$INSTDIR\data\session.lock", i 0xc0000000, i 0, p 0, i 4, i 128, p 0) p .r0'
     StrCpy $session $0
     ${If} $session == -1
-        !insertmacro Fail "Close Vector Multiplayer and other Setup windows, then retry."
+        !insertmacro Fail "Close Vector Mod and other Setup windows, then retry."
     ${EndIf}
     ${If} ${FileExists} "$INSTDIR\data\profiles\profile-multiplayer\session.lock"
         System::Call 'kernel32::CreateFileW(w "$INSTDIR\data\profiles\profile-multiplayer\session.lock", i 0x80000000, i 0, p 0, i 3, i 128, p 0) p .r0'
@@ -340,12 +354,12 @@ FunctionEnd
     ${EndIf}
     ${If} ${requested} == 1
     ${AndIf} $0 != 1
-    ${AndIf} ${FileExists} "${folder}\${NAME}.lnk"
-        !insertmacro Fail "Move the existing shortcut before continuing: ${folder}\${NAME}.lnk"
+    ${AndIf} ${FileExists} "${folder}\$shortcutName.lnk"
+        !insertmacro Fail "Move the existing shortcut before continuing: ${folder}\$shortcutName.lnk"
     ${EndIf}
 !macroend
 
-Section "Vector Multiplayer"
+Section "Vector Mod"
     Call ValidateGame
     Call ReadDestination
     !insertmacro CheckShortcut "$SMPROGRAMS" $startShortcut StartMenuShortcut 1
@@ -393,11 +407,11 @@ Section "Vector Multiplayer"
     ${If} ${Errors}
         !insertmacro Fail "Cannot write installation files. Check free space and permissions."
     ${EndIf}
-    !insertmacro Replace "$INSTDIR\launcher.new" "$INSTDIR\${EXE}"
+    !insertmacro Replace "$INSTDIR\launcher.new" "$INSTDIR\$launcher"
     !insertmacro Replace "$INSTDIR\uninstall.new" "$INSTDIR\Uninstall.exe"
     ClearErrors
     ${If} $startShortcut == 1
-        CreateShortcut "$SMPROGRAMS\${NAME}.lnk" "$INSTDIR\${EXE}"
+        CreateShortcut "$SMPROGRAMS\$shortcutName.lnk" "$INSTDIR\$launcher"
         ${If} ${Errors}
             !insertmacro Fail "Could not create the Start menu shortcut. Check permissions and retry."
         ${EndIf}
@@ -407,22 +421,22 @@ Section "Vector Multiplayer"
         ${If} ${Errors}
             ReadRegStr $0 HKCU "${ARP}" "InstallLocation"
             ${If} $0 != ""
-                !insertmacro RemoveFile "$SMPROGRAMS\${NAME}.lnk"
+                !insertmacro RemoveFile "$SMPROGRAMS\$shortcutName.lnk"
             ${EndIf}
         ${ElseIf} $0 == 1
-            !insertmacro RemoveFile "$SMPROGRAMS\${NAME}.lnk"
+            !insertmacro RemoveFile "$SMPROGRAMS\$shortcutName.lnk"
         ${EndIf}
     ${EndIf}
     ClearErrors
     ${If} $desktopShortcut == 1
-        CreateShortcut "$DESKTOP\${NAME}.lnk" "$INSTDIR\${EXE}"
+        CreateShortcut "$DESKTOP\$shortcutName.lnk" "$INSTDIR\$launcher"
         ${If} ${Errors}
             !insertmacro Fail "Could not create the Desktop shortcut. Check permissions and retry."
         ${EndIf}
     ${Else}
         ReadRegDWORD $0 HKCU "${ARP}" "DesktopShortcut"
         ${If} $0 == 1
-            !insertmacro RemoveFile "$DESKTOP\${NAME}.lnk"
+            !insertmacro RemoveFile "$DESKTOP\$shortcutName.lnk"
         ${EndIf}
     ${EndIf}
     ClearErrors
@@ -432,7 +446,7 @@ Section "Vector Multiplayer"
     WriteRegStr HKCU "${ARP}" "DisplayName" "${NAME}"
     WriteRegStr HKCU "${ARP}" "DisplayVersion" "${VERSION}"
     WriteRegStr HKCU "${ARP}" "InstallLocation" "$INSTDIR"
-    WriteRegStr HKCU "${ARP}" "DisplayIcon" "$INSTDIR\${EXE}"
+    WriteRegStr HKCU "${ARP}" "DisplayIcon" "$INSTDIR\$launcher"
     WriteRegStr HKCU "${ARP}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
     WriteRegDWORD HKCU "${ARP}" "NoModify" 1
     WriteRegDWORD HKCU "${ARP}" "NoRepair" 1
@@ -452,7 +466,7 @@ FunctionEnd
 
 Section "Uninstall"
     !insertmacro Lock
-    !insertmacro RemoveFile "$INSTDIR\${EXE}"
+    !insertmacro RemoveFile "$INSTDIR\$launcher"
     StrCpy $slot A
     !insertmacro CleanSlot
     StrCpy $slot B
@@ -464,13 +478,13 @@ Section "Uninstall"
     !insertmacro RemoveFile "$INSTDIR\data\game.new"
     ReadRegDWORD $0 HKCU "${ARP}" "DesktopShortcut"
     ${If} $0 == 1
-        !insertmacro RemoveFile "$DESKTOP\${NAME}.lnk"
+        !insertmacro RemoveFile "$DESKTOP\$shortcutName.lnk"
     ${EndIf}
     ClearErrors
     ReadRegDWORD $0 HKCU "${ARP}" "StartMenuShortcut"
     ${If} ${Errors}
     ${OrIf} $0 == 1
-        !insertmacro RemoveFile "$SMPROGRAMS\${NAME}.lnk"
+        !insertmacro RemoveFile "$SMPROGRAMS\$shortcutName.lnk"
     ${EndIf}
     !insertmacro RemoveFile "$INSTDIR\Uninstall.exe"
     DeleteRegKey HKCU "${ARP}"

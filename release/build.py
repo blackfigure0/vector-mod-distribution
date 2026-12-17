@@ -12,8 +12,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 INSTALLER = ROOT / "installer"
 UPDATER = ROOT / "updater"
-PRODUCT = "Vector Multiplayer.exe"
-SETUP = "VectorMultiplayerSetup.exe"
+PRODUCT = "Vector Mod.exe"
+SETUP = "VectorModSetup.exe"
 MODS = ("appearance", "controls", "tweaks")
 CLIENT_FILES = {
     "mod.json", "bin/mod.dll", "resources/online-contract.json",
