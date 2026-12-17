@@ -2,6 +2,8 @@
 
 Windows installer and updater for Vector mods.
 
+[VirusTotal report for VectorModSetup.exe (v1.0.0)](https://www.virustotal.com/gui/file/298896c19d48df7266e6b4ef9b241626c301830d0f6288425e8e2740cccc1992)
+
 - [Vector Platform](https://github.com/blackfigure0/vector-mod-platform)
 - [Vector Multiplayer](https://github.com/blackfigure0/vector-mod-multiplayer)
 - [Vector Appearance](https://github.com/blackfigure0/vector-mod-appearance)
