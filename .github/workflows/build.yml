@@ -24,6 +24,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 60
     env:
+      CL: /MP2
       PRODUCT_VERSION: ${{ inputs.version || '0.0.1' }}
       SIGNED_BUILD: ${{ inputs.signed && 'true' || 'false' }}
       BUILD_DIR: ${{ github.workspace }}\build
@@ -49,6 +50,9 @@ jobs:
             }
           }
           "MASTER_URL=$origin" >> $env:GITHUB_ENV
+          # Keep Windows test paths stable when the user profile has a short DOS alias.
+          "TEMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+          "TMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
           foreach ($part in 'platform','appearance','controls','tweaks','multiplayer') {
             git clone --depth 1 --single-branch --branch main --no-tags "https://github.com/blackfigure0/vector-mod-$part.git"
             if ($LASTEXITCODE) { throw "Cannot fetch $part" }
